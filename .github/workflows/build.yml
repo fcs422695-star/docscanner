@@ -1,0 +1,41 @@
+name: Build DocScanner Pro Windows EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Enable symlinks
+        run: reg add "HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v "AllowDevelopmentWithoutDevLicense" /d "1"
+        shell: powershell
+
+      - name: Extract ZIP
+        run: |
+          Expand-Archive -Path DocScanner_Pro.zip -DestinationPath . -Force
+          Copy-Item -Recurse -Force docscanner/* .
+        shell: powershell
+
+      - name: Install & Build
+        run: |
+          npm install
+          npm run build-win
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: DocScanner-Pro-Setup
+          path: dist/*.exe
+          retention-days: 30
